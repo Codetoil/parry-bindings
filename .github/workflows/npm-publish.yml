@@ -1,0 +1,63 @@
+name: Publish to npm
+
+on:
+  release:
+    types: [ created ]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    uses: ./.github/workflows/build.yml
+
+  # Publishes with npm trusted publishing (OIDC), so no npm token is stored anywhere.
+  # The package needs a trusted publisher on npmjs.com naming this file
+  # (npm-publish.yml), and it must already exist on npm.
+  npm-publish:
+    needs: [build]
+    runs-on: ubuntu-26.04
+    # Must match the environment named in the package's trusted publisher on npmjs.com.
+    environment: NPM Publishing
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      # Prereleases go to "next" so they don't become the default install.
+      NPM_DIST_TAG: ${{ github.event.release.prerelease && 'next' || 'latest' }}
+      RELEASE_TAG: ${{ github.event.release.tag_name }}
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+
+      # Trusted publishing needs npm >= 11.5.1.
+      - run: npm install -g npm@latest
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: parry3d-bindings-npm
+          path: npm-dist
+
+      - name: Publish to npm
+        run: |
+          shopt -s nullglob
+          # ./ prefix: without it npm reads "dir/file.tgz" as a GitHub user/repo.
+          tarballs=(./npm-dist/*.tgz)
+          if [ "${#tarballs[@]}" -ne 1 ]; then
+            echo "::error::expected 1 npm tarball, found ${#tarballs[@]}"
+            exit 1
+          fi
+          tarball="${tarballs[0]}"
+          name=$(tar -xOzf "$tarball" package/package.json | node -p 'JSON.parse(require("fs").readFileSync(0)).name')
+          version=$(tar -xOzf "$tarball" package/package.json | node -p 'JSON.parse(require("fs").readFileSync(0)).version')
+          if [ "${RELEASE_TAG#v}" != "$version" ]; then
+            echo "::error::release tag $RELEASE_TAG does not match package.json version $version"
+            exit 1
+          fi
+          if npm view "$name@$version" version >/dev/null 2>&1; then
+            echo "$name@$version is already on npm; skipping."
+            exit 0
+          fi
+          npm publish "$tarball" --access public --tag "$NPM_DIST_TAG"

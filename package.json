@@ -1,0 +1,39 @@
+{
+  "name": "@codetoil/unofficial-parry3d-bindings",
+  "version": "0.1.0",
+  "description": "Unofficial JavaScript/WebAssembly bindings for the parry3d collision-detection crate",
+  "license": "Unlicense",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Codetoil/parry-bindings.git"
+  },
+  "type": "module",
+  "main": "./pkg/node/parry3d_js.js",
+  "types": "./pkg/web/parry3d_js.d.ts",
+  "exports": {
+    ".": {
+      "types": "./pkg/web/parry3d_js.d.ts",
+      "node": "./pkg/node/parry3d_js.js",
+      "default": "./pkg/web/parry3d_js.js"
+    }
+  },
+  "files": [
+    "pkg/node",
+    "pkg/web"
+  ],
+  "keywords": [
+    "parry",
+    "parry3d",
+    "collision",
+    "geometry",
+    "physics",
+    "wasm"
+  ],
+  "scripts": {
+    "build:wasm": "cargo build --release --target wasm32-unknown-unknown",
+    "build:node": "wasm-bindgen --target experimental-nodejs-module --out-dir pkg/node target/wasm32-unknown-unknown/release/parry3d_js.wasm",
+    "build:web": "wasm-bindgen --target web --out-dir pkg/web target/wasm32-unknown-unknown/release/parry3d_js.wasm",
+    "build": "npm run build:wasm && npm run build:node && npm run build:web",
+    "test": "node --test test/*.test.js"
+  }
+}

@@ -1,0 +1,19 @@
+[package]
+name = "parry3d_js"
+version = "0.1.0"
+edition = "2021"
+description = "Unofficial JavaScript/WebAssembly bindings for the parry3d collision-detection crate"
+license = "Unlicense"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+parry3d = "0.31.1"
+glam = "0.33"
+wasm-bindgen = "=0.2.130"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
