@@ -1,6 +1,6 @@
 {
   "name": "@codetoil/unofficial-parry3d-bindings",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Unofficial JavaScript/WebAssembly bindings for the parry3d collision-detection crate",
   "license": "Unlicense",
   "repository": {

@@ -1,6 +1,9 @@
 //! Unofficial JavaScript/WebAssembly bindings for the `parry3d` collision-detection crate.
 
 use parry3d::bounding_volume::{Aabb as PAabb, BoundingSphere as PBoundingSphere};
+// glam comes through parry3d's re-export so it always matches the version parry3d uses;
+// a separate `glam` dependency at another version would give incompatible types.
+use parry3d::glamx::EulerRot;
 use parry3d::math::{Pose as PPose, Real, Rotation as PRot, Vector as PVec};
 use parry3d::query::{self, ClosestPoints as PClosestPoints};
 use parry3d::shape::{ShapeType as PShapeType, SharedShape};
@@ -167,7 +170,7 @@ impl Quat {
     /// Rotation from Euler angles in radians, applied in XYZ order.
     #[wasm_bindgen(js_name = fromEuler)]
     pub fn from_euler(x: f32, y: f32, z: f32) -> Quat {
-        PRot::from_euler(glam::EulerRot::XYZ, x, y, z).into()
+        PRot::from_euler(EulerRot::XYZ, x, y, z).into()
     }
 
     pub fn mul(&self, o: &Quat) -> Quat {
