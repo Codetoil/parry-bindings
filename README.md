@@ -51,6 +51,7 @@ Notes:
 - Enums such as `shapeType` and status fields are plain strings (`"ball"`, `"withinMargin"`, `"converged"`, …).
 - Shape pairs that parry doesn't support (for example halfspace vs halfspace) throw an `Error`.
 - `Ray` directions are not normalized: `timeOfImpact` is measured in multiples of the direction's length. Use a unit direction to get distances in world units.
+- `new Pose(translation, rotation)` takes both parts; use `Pose.identity()`, `Pose.fromTranslation(x, y, z)` or `Pose.fromRotation(q)` for just one. `castShapes` takes a `ShapeCastOptions` (`new ShapeCastOptions()` gives the defaults). Arguments are borrowed, so objects you pass in stay usable afterwards. Vector-valued fields (`ray.origin`, `aabb.mins`, `contact.normal1`, …) are read-only; build a new object instead of assigning to them. Scalar fields such as `vec.x` are writable.
 - `Quat` is normalized on construction; a zero or non-finite quaternion throws (as do `new Pose`, `Pose.fromRotation` and the `rotation` setter).
 - parry3d is built with `enhanced-determinism`, so query results are bit-identical across machines and between Node and browsers.
 - Wasm objects are freed by `FinalizationRegistry`. You can call `.free()` to release one sooner.

@@ -211,13 +211,13 @@ pub struct Pose {
 #[wasm_bindgen]
 impl Pose {
     #[wasm_bindgen(constructor)]
-    pub fn new(translation: Option<Vec3>, rotation: Option<Quat>) -> Result<Pose, JsError> {
-        let t = translation.map(|t| t.raw()).unwrap_or(PVec::ZERO);
-        let r = match rotation {
-            Some(r) => unit_rotation(r.raw(), "Pose")?,
-            None => PRot::IDENTITY,
-        };
-        Ok(Pose { inner: PPose::from_parts(t, r) })
+    /// Pose from a translation and a rotation. Use `identity`, `fromTranslation` or
+    /// `fromRotation` when you only need one part.
+    // Arguments are borrowed: taking a wasm-bindgen struct by value would consume, and free,
+    // the caller's JS object (and wasm-bindgen 0.2.130 can't borrow through `Option`).
+    pub fn new(translation: &Vec3, rotation: &Quat) -> Result<Pose, JsError> {
+        let r = unit_rotation(rotation.raw(), "Pose")?;
+        Ok(Pose { inner: PPose::from_parts(translation.raw(), r) })
     }
 
     pub fn identity() -> Pose {
@@ -293,7 +293,9 @@ impl Pose {
 #[wasm_bindgen]
 #[derive(Clone, Copy, Debug)]
 pub struct Aabb {
+    #[wasm_bindgen(readonly)]
     pub mins: Vec3,
+    #[wasm_bindgen(readonly)]
     pub maxs: Vec3,
 }
 
@@ -339,6 +341,7 @@ impl From<PAabb> for Aabb {
 #[wasm_bindgen]
 #[derive(Clone, Copy, Debug)]
 pub struct BoundingSphere {
+    #[wasm_bindgen(readonly)]
     pub center: Vec3,
     pub radius: f32,
 }
@@ -354,11 +357,11 @@ impl From<PBoundingSphere> for BoundingSphere {
 pub struct MassProperties {
     pub mass: f32,
     /// Center of mass in the shape's local frame.
-    #[wasm_bindgen(js_name = localCenterOfMass)]
+    #[wasm_bindgen(readonly, js_name = localCenterOfMass)]
     pub local_com: Vec3,
-    #[wasm_bindgen(js_name = principalInertia)]
+    #[wasm_bindgen(readonly, js_name = principalInertia)]
     pub principal_inertia: Vec3,
-    #[wasm_bindgen(js_name = principalInertiaLocalFrame)]
+    #[wasm_bindgen(readonly, js_name = principalInertiaLocalFrame)]
     pub principal_inertia_local_frame: Quat,
 }
 
@@ -369,7 +372,9 @@ pub struct MassProperties {
 #[wasm_bindgen]
 #[derive(Clone, Copy, Debug)]
 pub struct Ray {
+    #[wasm_bindgen(readonly)]
     pub origin: Vec3,
+    #[wasm_bindgen(readonly)]
     pub dir: Vec3,
 }
 
@@ -397,7 +402,9 @@ impl Ray {
 pub struct RayIntersection {
     #[wasm_bindgen(js_name = timeOfImpact)]
     pub time_of_impact: f32,
+    #[wasm_bindgen(readonly)]
     pub normal: Vec3,
+    #[wasm_bindgen(readonly)]
     pub point: Vec3,
 }
 
@@ -406,6 +413,7 @@ pub struct RayIntersection {
 pub struct PointProjection {
     #[wasm_bindgen(js_name = isInside)]
     pub is_inside: bool,
+    #[wasm_bindgen(readonly)]
     pub point: Vec3,
 }
 
@@ -413,12 +421,16 @@ pub struct PointProjection {
 #[derive(Clone, Copy, Debug)]
 pub struct Contact {
     /// Contact point on shape 1, in world space.
+    #[wasm_bindgen(readonly)]
     pub point1: Vec3,
     /// Contact point on shape 2, in world space.
+    #[wasm_bindgen(readonly)]
     pub point2: Vec3,
     /// Contact normal on shape 1 (pointing outward), in world space.
+    #[wasm_bindgen(readonly)]
     pub normal1: Vec3,
     /// Contact normal on shape 2 (pointing outward), in world space.
+    #[wasm_bindgen(readonly)]
     pub normal2: Vec3,
     /// Signed distance: negative when penetrating.
     pub dist: f32,
@@ -437,8 +449,10 @@ pub enum ClosestPointsStatus {
 pub struct ClosestPoints {
     pub status: ClosestPointsStatus,
     /// Only set when `status === "withinMargin"`.
+    #[wasm_bindgen(readonly)]
     pub point1: Option<Vec3>,
     /// Only set when `status === "withinMargin"`.
+    #[wasm_bindgen(readonly)]
     pub point2: Option<Vec3>,
 }
 
@@ -456,9 +470,13 @@ pub enum ShapeCastStatus {
 pub struct ShapeCastHit {
     #[wasm_bindgen(js_name = timeOfImpact)]
     pub time_of_impact: f32,
+    #[wasm_bindgen(readonly)]
     pub witness1: Vec3,
+    #[wasm_bindgen(readonly)]
     pub witness2: Vec3,
+    #[wasm_bindgen(readonly)]
     pub normal1: Vec3,
+    #[wasm_bindgen(readonly)]
     pub normal2: Vec3,
     pub status: ShapeCastStatus,
 }
@@ -944,6 +962,7 @@ pub fn closest_points(
 }
 
 /// Linear shape cast (sweep): finds when two shapes moving at constant velocities first touch.
+/// Pass `new ShapeCastOptions()` for the defaults.
 #[wasm_bindgen(js_name = castShapes)]
 #[allow(clippy::too_many_arguments)]
 pub fn cast_shapes(
@@ -953,9 +972,9 @@ pub fn cast_shapes(
     pose2: &Pose,
     vel2: &Vec3,
     shape2: &Shape,
-    options: Option<ShapeCastOptions>,
+    options: &ShapeCastOptions,
 ) -> Result<Option<ShapeCastHit>, JsError> {
-    let opts = options.map(Into::into).unwrap_or_default();
+    let opts: query::ShapeCastOptions = (*options).into();
     query::cast_shapes(
         &pose1.inner,
         vel1.raw(),

@@ -116,7 +116,7 @@ test("degenerate rotations throw instead of becoming NaN", () => {
   // Quat fields are writable from JS, so the Pose entry points check too.
   const q = Quat.identity();
   q.w = 0;
-  assert.throws(() => new Pose(undefined, q), /finite, non-zero length/);
+  assert.throws(() => new Pose(Vec3.zero(), q), /finite, non-zero length/);
   assert.throws(() => Pose.fromRotation(q), /finite, non-zero length/);
   const pose = Pose.identity();
   assert.throws(() => { pose.rotation = q; }, /finite, non-zero length/);
@@ -135,4 +135,35 @@ test("package ships third-party licenses", async () => {
   const text = await readFile(new URL("../THIRD_PARTY_LICENSES.txt", import.meta.url), "utf8");
   assert.match(text, /parry3d 0\.31/);
   assert.match(text, /Apache License/);
+});
+
+test("arguments are borrowed, not consumed", () => {
+  // wasm-bindgen frees structs passed by value; these must stay usable after the call.
+  const t = new Vec3(1, 2, 3);
+  const r = Quat.fromAxisAngle(new Vec3(0, 1, 0), Math.PI / 2);
+  new Pose(t, r);
+  close(t.y, 2);
+  close(new Pose(t, r).translation.z, 3);
+
+  const ball = Shape.ball(1);
+  const options = new ShapeCastOptions(100);
+  const cast = () => castShapes(
+    Pose.identity(), new Vec3(1, 0, 0), ball,
+    Pose.fromTranslation(10, 0, 0), new Vec3(0, 0, 0), ball,
+    options,
+  );
+  close(cast().timeOfImpact, 8);
+  close(cast().timeOfImpact, 8);
+});
+
+test("struct-typed fields are read-only", () => {
+  // A generated setter would take (and free) the assigned object, so these have no setter.
+  const ray = new Ray(new Vec3(0, 0, 0), new Vec3(1, 0, 0));
+  const v = new Vec3(5, 5, 5);
+  assert.throws(() => { ray.origin = v; }, TypeError);
+  close(v.x, 5);
+  close(ray.origin.x, 0);
+  // Scalar fields stay writable.
+  v.x = 7;
+  close(v.x, 7);
 });
