@@ -1,0 +1,24 @@
+Third-party licenses
+====================
+
+The WebAssembly module in this package is compiled from parry3d_js (Unlicense)
+and the following Rust crates. Their license texts are reproduced below.
+
+Overview
+--------
+{{#each overview}}
+{{name}}: {{count}} crate(s)
+{{/each}}
+
+{{#each licenses}}
+--------------------------------------------------------------------------------
+{{name}}
+Used by:
+{{#each used_by}}
+  - {{crate.name}} {{crate.version}}{{#if crate.repository}} ({{crate.repository}}){{/if}}
+{{/each}}
+--------------------------------------------------------------------------------
+
+{{{text}}}
+
+{{/each}}

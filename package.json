@@ -12,14 +12,20 @@
   "types": "./pkg/web/parry3d_js.d.ts",
   "exports": {
     ".": {
-      "types": "./pkg/web/parry3d_js.d.ts",
-      "node": "./pkg/node/parry3d_js.js",
-      "default": "./pkg/web/parry3d_js.js"
+      "node": {
+        "types": "./pkg/node/parry3d_js.d.ts",
+        "default": "./pkg/node/parry3d_js.js"
+      },
+      "default": {
+        "types": "./pkg/web/parry3d_js.d.ts",
+        "default": "./pkg/web/parry3d_js.js"
+      }
     }
   },
   "files": [
     "pkg/node",
-    "pkg/web"
+    "pkg/web",
+    "THIRD_PARTY_LICENSES.txt"
   ],
   "keywords": [
     "parry",
@@ -33,7 +39,8 @@
     "build:wasm": "cargo build --release --target wasm32-unknown-unknown",
     "build:node": "wasm-bindgen --target experimental-nodejs-module --out-dir pkg/node target/wasm32-unknown-unknown/release/parry3d_js.wasm",
     "build:web": "wasm-bindgen --target web --out-dir pkg/web target/wasm32-unknown-unknown/release/parry3d_js.wasm",
-    "build": "npm run build:wasm && npm run build:node && npm run build:web",
+    "build:licenses": "cargo about generate about.hbs -o THIRD_PARTY_LICENSES.txt",
+    "build": "npm run build:wasm && npm run build:node && npm run build:web && npm run build:licenses",
     "test": "node --test test/*.test.js"
   }
 }

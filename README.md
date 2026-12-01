@@ -4,12 +4,13 @@ Unofficial JavaScript/TypeScript bindings for [parry3d](https://parry.rs) 0.31, 
 
 ## Build
 
-Requirements: Rust with the `wasm32-unknown-unknown` target, and `wasm-bindgen-cli` **0.2.130** (it must match the crate version).
+Requirements: Rust with the `wasm32-unknown-unknown` target, `wasm-bindgen-cli` **0.2.130** (it must match the crate version), and `cargo-about` (for the third-party license file).
 
 ```sh
 rustup target add wasm32-unknown-unknown
 cargo install wasm-bindgen-cli --version 0.2.130 --locked
-npm run build   # -> pkg/node (ESM for Node) and pkg/web (ESM for browsers)
+cargo install cargo-about --locked --features cli
+npm run build   # -> pkg/node (ESM for Node), pkg/web (ESM for browsers), THIRD_PARTY_LICENSES.txt
 npm test
 ```
 
@@ -49,4 +50,11 @@ Notes:
 - Heightfield heights are column-major: `heights[row + col * nrows]`.
 - Enums such as `shapeType` and status fields are plain strings (`"ball"`, `"withinMargin"`, `"converged"`, …).
 - Shape pairs that parry doesn't support (for example halfspace vs halfspace) throw an `Error`.
+- `Ray` directions are not normalized: `timeOfImpact` is measured in multiples of the direction's length. Use a unit direction to get distances in world units.
+- `Quat` is normalized on construction; a zero or non-finite quaternion throws (as do `new Pose`, `Pose.fromRotation` and the `rotation` setter).
+- parry3d is built with `enhanced-determinism`, so query results are bit-identical across machines and between Node and browsers.
 - Wasm objects are freed by `FinalizationRegistry`. You can call `.free()` to release one sooner.
+
+## License
+
+The bindings themselves are released under the Unlicense. The compiled WebAssembly module also contains parry3d and its dependencies, which are mostly MIT/Apache-2.0 licensed; their license texts ship in `THIRD_PARTY_LICENSES.txt`.

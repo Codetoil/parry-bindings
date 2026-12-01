@@ -109,3 +109,30 @@ test("unsupported queries throw", () => {
   const hs = Shape.halfspace(new Vec3(0, 1, 0));
   assert.throws(() => distance(Pose.identity(), hs, Pose.identity(), hs), /not supported/);
 });
+
+test("degenerate rotations throw instead of becoming NaN", () => {
+  assert.throws(() => new Quat(0, 0, 0, 0), /finite, non-zero length/);
+  assert.throws(() => new Quat(NaN, 0, 0, 1), /finite, non-zero length/);
+  // Quat fields are writable from JS, so the Pose entry points check too.
+  const q = Quat.identity();
+  q.w = 0;
+  assert.throws(() => new Pose(undefined, q), /finite, non-zero length/);
+  assert.throws(() => Pose.fromRotation(q), /finite, non-zero length/);
+  const pose = Pose.identity();
+  assert.throws(() => { pose.rotation = q; }, /finite, non-zero length/);
+  // Valid input is still normalized.
+  close(new Quat(0, 0, 0, 2).w, 1);
+});
+
+test("ray time of impact is in units of the direction's length", () => {
+  const box = Shape.cuboid(1, 1, 1);
+  const slow = new Ray(new Vec3(-5, 0, 0), new Vec3(2, 0, 0));
+  close(box.castRay(Pose.identity(), slow, 100, true), 2); // 4 m / |dir| = 2
+});
+
+test("package ships third-party licenses", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const text = await readFile(new URL("../THIRD_PARTY_LICENSES.txt", import.meta.url), "utf8");
+  assert.match(text, /parry3d 0\.31/);
+  assert.match(text, /Apache License/);
+});

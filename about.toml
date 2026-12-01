@@ -1,0 +1,13 @@
+# Configuration for cargo-about, which collects the license texts of every crate
+# compiled into the wasm module. Regenerate with `npm run build:licenses`.
+accepted = [
+    "Apache-2.0",
+    "MIT",
+    "Zlib",
+    "Unicode-3.0",
+    "Unlicense",
+]
+# Only the crates that end up in the wasm binary.
+targets = ["wasm32-unknown-unknown"]
+ignore-build-dependencies = true
+ignore-dev-dependencies = true

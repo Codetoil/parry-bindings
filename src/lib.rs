@@ -40,6 +40,17 @@ fn indices_from_flat<const N: usize>(data: &[u32], what: &str) -> Result<Vec<[u3
     Ok(data.as_chunks::<N>().0.to_vec())
 }
 
+/// Normalizes a rotation, rejecting ones that can't be normalized (zero length, NaN, infinite).
+fn unit_rotation(q: PRot, what: &str) -> Result<PRot, JsError> {
+    let len2 = q.length_squared();
+    if !len2.is_finite() || len2 == 0.0 {
+        return Err(JsError::new(&format!(
+            "{what}: rotation quaternion must have a finite, non-zero length"
+        )));
+    }
+    Ok(q.normalize())
+}
+
 fn check_indices(indices: &[u32], n_vertices: usize, what: &str) -> Result<(), JsError> {
     if let Some(&bad) = indices.iter().find(|&&i| i as usize >= n_vertices) {
         return Err(JsError::new(&format!(
@@ -136,10 +147,11 @@ pub struct Quat {
 
 #[wasm_bindgen]
 impl Quat {
-    /// Builds a quaternion from raw components. It is normalized automatically.
+    /// Builds a quaternion from raw components. It is normalized automatically; a zero or
+    /// non-finite quaternion throws.
     #[wasm_bindgen(constructor)]
-    pub fn new(x: f32, y: f32, z: f32, w: f32) -> Quat {
-        PRot::from_xyzw(x, y, z, w).normalize().into()
+    pub fn new(x: f32, y: f32, z: f32, w: f32) -> Result<Quat, JsError> {
+        unit_rotation(PRot::from_xyzw(x, y, z, w), "Quat").map(Into::into)
     }
 
     pub fn identity() -> Quat {
@@ -199,10 +211,13 @@ pub struct Pose {
 #[wasm_bindgen]
 impl Pose {
     #[wasm_bindgen(constructor)]
-    pub fn new(translation: Option<Vec3>, rotation: Option<Quat>) -> Pose {
+    pub fn new(translation: Option<Vec3>, rotation: Option<Quat>) -> Result<Pose, JsError> {
         let t = translation.map(|t| t.raw()).unwrap_or(PVec::ZERO);
-        let r = rotation.map(|r| r.raw()).unwrap_or(PRot::IDENTITY);
-        Pose { inner: PPose::from_parts(t, r) }
+        let r = match rotation {
+            Some(r) => unit_rotation(r.raw(), "Pose")?,
+            None => PRot::IDENTITY,
+        };
+        Ok(Pose { inner: PPose::from_parts(t, r) })
     }
 
     pub fn identity() -> Pose {
@@ -215,8 +230,8 @@ impl Pose {
     }
 
     #[wasm_bindgen(js_name = fromRotation)]
-    pub fn from_rotation(rotation: &Quat) -> Pose {
-        Pose { inner: PPose::from_rotation(rotation.raw()) }
+    pub fn from_rotation(rotation: &Quat) -> Result<Pose, JsError> {
+        Ok(Pose { inner: PPose::from_rotation(unit_rotation(rotation.raw(), "Pose.fromRotation")?) })
     }
 
     #[wasm_bindgen(getter)]
@@ -235,8 +250,9 @@ impl Pose {
     }
 
     #[wasm_bindgen(setter)]
-    pub fn set_rotation(&mut self, r: &Quat) {
-        self.inner.rotation = r.raw().normalize();
+    pub fn set_rotation(&mut self, r: &Quat) -> Result<(), JsError> {
+        self.inner.rotation = unit_rotation(r.raw(), "Pose.rotation")?;
+        Ok(())
     }
 
     /// Returns `this * other` (apply `other` first, then `this`).
